@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%23000000'/><text x='50' y='50' font-family='sans-serif' font-weight='bold' font-size='60' fill='white' text-anchor='middle' dy='.35em'>TC</text></svg>"> -->
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+    <title>文字数カウンター</title>
+    <style>
+        /* 色の定義 (CSS変数) */
+        :root {
+            --bg-color: #f4f6f8;
+            --container-bg: #ffffff;
+            --text-color: #333333;
+            --sub-text-color: #666666;
+            --heading-color: #2c3e50;
+            --display-bg: #eef2f5;
+            --border-color: #dddddd;
+            --accent-color: #3498db;
+            --button-bg: #e74c3c;
+            --button-hover: #c0392b;
+            --toggle-bg: #ddd;
+            --toggle-text: #333;
+        }
+
+        body.dark-mode {
+            --bg-color: #121212;
+            --container-bg: #1e1e1e;
+            --text-color: #e0e0e0;
+            --sub-text-color: #a0a0a0;
+            --heading-color: #ffffff;
+            --display-bg: #2d2d2d;
+            --border-color: #444444;
+            --accent-color: #5dade2;
+            --button-bg: #c0392b;
+            --button-hover: #e74c3c;
+            --toggle-bg: #444;
+            --toggle-text: #fff;
+        }
+
+        /* 全体のデザイン */
+        body {
+            font-family: "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            /* 画面の高さ100% */
+            height: 100vh; 
+            margin: 0;
+            color: var(--text-color);
+            transition: background-color 0.3s, color 0.3s;
+            /* 外側の余計なスクロールを消す */
+            overflow: hidden; 
+        }
+
+        .container {
+            background-color: var(--container-bg);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            width: 90%;
+            /* 横幅の上限を少し広げました */
+            max-width: 800px; 
+            
+            /* ▼ ここが高さ合わせのポイント */
+            /* 画面の高さの90%を使用 */
+            height: 90vh; 
+            display: flex;
+            /* 中身を縦並びにする */
+            flex-direction: column; 
+            
+            position: relative;
+            transition: background-color 0.3s;
+            box-sizing: border-box;
+        }
+
+        /* ダークモード切替 */
+        .theme-toggle-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background-color: var(--toggle-bg);
+            color: var(--toggle-text);
+            border: none;
+            padding: 5px 10px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: background-color 0.3s;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.5rem;
+            /* マージンを調整 */
+            margin: 0 0 1rem 0; 
+            color: var(--heading-color);
+            /* 縮まないようにする */
+            flex-shrink: 0; 
+        }
+
+        /* 文字数カウンター */
+        .counter-display {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 0.5rem;
+            background-color: var(--display-bg);
+            /* padding: 10px; */
+            border-radius: 4px;
+            transition: background-color 0.3s;
+            /* 縮まないようにする */
+            flex-shrink: 0; 
+        }
+
+        .count-item { text-align: center; padding: 10px; }
+        .count-item span { display: block; font-size: 0.8rem; color: var(--sub-text-color); }
+        .count-item strong { font-size: 1.5rem; color: var(--accent-color); }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            box-sizing: border-box;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+            background-color: var(--container-bg);
+            color: var(--text-color);
+            transition: border-color 0.3s, background-color 0.3s, color 0.3s;
+            
+            /* ▼ ここが高さ合わせのポイント */
+            /* 余ったスペースを全部埋める */
+            flex-grow: 1;
+            /* 固定の高さを解除 */
+            height: auto; 
+            /* 自動で広がるので手動リサイズは無効化 */
+            resize: none; 
+        }
+
+        textarea:focus {
+            border-color: var(--accent-color);
+        }
+
+        .footer {
+            margin-top: 10px;
+            text-align: right;
+            /* 縮まないようにする */
+            flex-shrink: 0; 
+        }
+
+        .reset-btn {
+            background-color: var(--button-bg);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background-color 0.3s;
+        }
+
+        .reset-btn:hover {
+            background-color: var(--button-hover);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <button id="themeToggle" class="theme-toggle-btn">🌙 ダーク</button>
+        <h1>文字数カウンター</h1>
+
+        <div class="counter-display">
+            <div class="count-item">
+                <span>文字数</span>
+                <strong id="totalCount">0</strong>
+            </div>
+            <div class="count-item">
+                <span>空白なし</span>
+                <strong id="noSpaceCount">0</strong>
+            </div>
+            <div class="count-item">
+                <span>行数</span>
+                <strong id="lineCount">0</strong>
+            </div>
+            <div class="count-item">
+                <span>選択中</span>
+                <strong id="selectedCount">0</strong>
+            </div>
+        </div>
+
+        <textarea id="textInput" placeholder="ここにテキストを入力してください..."></textarea>
+        
+        <div class="footer">
+            <button onclick="clearText()" class="reset-btn">リセット</button>
+        </div>
+    </div>
+
+    <script>
+        const textInput = document.getElementById('textInput');
+        const totalCountDisplay = document.getElementById('totalCount');
+        const noSpaceCountDisplay = document.getElementById('noSpaceCount');
+        const lineCountDisplay = document.getElementById('lineCount');
+        const selectedCountDisplay = document.getElementById('selectedCount'); // 追加
+
+        // 入力時のイベント
+        textInput.addEventListener('input', () => {
+            const text = textInput.value;
+            totalCountDisplay.innerText = text.length;
+            const textWithoutSpaces = text.replace(/\s/g, '');
+            noSpaceCountDisplay.innerText = textWithoutSpaces.length;
+            if (text.length === 0) {
+                lineCountDisplay.innerText = 0;
+            } else {
+                lineCountDisplay.innerText = text.split(/\n/).length;
+            }
+            updateSelectionCount(); // 入力時も選択範囲カウントを更新
+        });
+
+        // ▼ 追加: 選択範囲の文字数を計算する関数
+        function updateSelectionCount() {
+            // selectionEnd と selectionStart の差分が選択文字数
+            const count = textInput.selectionEnd - textInput.selectionStart;
+            selectedCountDisplay.innerText = count;
+        }
+
+        // ▼ 追加: 選択操作を検知するイベントリスナー
+        // マウスを離した時、キーを離した時（矢印キーでの選択など）、選択イベント発生時
+        textInput.addEventListener('mouseup', updateSelectionCount);
+        textInput.addEventListener('keyup', updateSelectionCount);
+        textInput.addEventListener('select', updateSelectionCount);
+
+        function clearText() {
+            textInput.value = '';
+            totalCountDisplay.innerText = '0';
+            noSpaceCountDisplay.innerText = '0';
+            lineCountDisplay.innerText = '0';
+            selectedCountDisplay.innerText = '0'; // 追加
+            textInput.focus();
+        }
+
+        const themeToggleBtn = document.getElementById('themeToggle');
+        const bodyElement = document.body;
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'dark') {
+            enableDarkMode();
+        }
+
+        themeToggleBtn.addEventListener('click', () => {
+            if (bodyElement.classList.contains('dark-mode')) {
+                disableDarkMode();
+            } else {
+                enableDarkMode();
+            }
+        });
+
+        function enableDarkMode() {
+            bodyElement.classList.add('dark-mode');
+            themeToggleBtn.innerText = '☀️ ライト';
+            localStorage.setItem('theme', 'dark');
+        }
+
+        function disableDarkMode() {
+            bodyElement.classList.remove('dark-mode');
+            themeToggleBtn.innerText = '🌙 ダーク';
+            localStorage.setItem('theme', 'light');
+        }
+    </script>
+</body>
+</html>
