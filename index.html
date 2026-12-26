@@ -3,9 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!-- <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%23000000'/><text x='50' y='50' font-family='sans-serif' font-weight='bold' font-size='60' fill='white' text-anchor='middle' dy='.35em'>TC</text></svg>"> -->
-    <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-    <title>文字数カウンター</title>
+    <title>文字数カウンター（Word・Unicode数式対応）</title>
+    <!-- KaTeX (数式レンダリング用) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
     <style>
         /* 色の定義 (CSS変数) */
         :root {
@@ -15,8 +18,10 @@
             --sub-text-color: #666666;
             --heading-color: #2c3e50;
             --display-bg: #eef2f5;
+            --preview-bg: #fafbfc;
             --border-color: #dddddd;
             --accent-color: #3498db;
+            --accent-hover: #2980b9;
             --button-bg: #e74c3c;
             --button-hover: #c0392b;
             --toggle-bg: #ddd;
@@ -30,8 +35,10 @@
             --sub-text-color: #a0a0a0;
             --heading-color: #ffffff;
             --display-bg: #2d2d2d;
+            --preview-bg: #252525;
             --border-color: #444444;
             --accent-color: #5dade2;
+            --accent-hover: #3498db;
             --button-bg: #c0392b;
             --button-hover: #e74c3c;
             --toggle-bg: #444;
@@ -45,13 +52,11 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            /* 画面の高さ100% */
-            height: 100vh; 
+            height: 100vh;
             margin: 0;
             color: var(--text-color);
             transition: background-color 0.3s, color 0.3s;
-            /* 外側の余計なスクロールを消す */
-            overflow: hidden; 
+            overflow: hidden;
         }
 
         .container {
@@ -59,94 +64,150 @@
             padding: 2rem;
             border-radius: 12px;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-            width: 90%;
-            /* 横幅の上限を少し広げました */
-            max-width: 800px; 
-            
-            /* ▼ ここが高さ合わせのポイント */
-            /* 画面の高さの90%を使用 */
-            height: 90vh; 
+            width: 92%;
+            max-width: 1000px;
+            height: 90vh;
             display: flex;
-            /* 中身を縦並びにする */
-            flex-direction: column; 
-            
+            flex-direction: column;
             position: relative;
             transition: background-color 0.3s;
             box-sizing: border-box;
         }
 
-        /* ダークモード切替 */
-        .theme-toggle-btn {
+        /* 右上の操作ボタン群 */
+        .top-controls {
             position: absolute;
             top: 20px;
             right: 20px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .control-btn {
             background-color: var(--toggle-bg);
             color: var(--toggle-text);
             border: none;
-            padding: 5px 10px;
+            padding: 5px 12px;
             border-radius: 20px;
             cursor: pointer;
             font-size: 0.8rem;
-            transition: background-color 0.3s;
+            transition: background-color 0.3s, opacity 0.2s;
+        }
+
+        .control-btn:hover {
+            opacity: 0.85;
         }
 
         h1 {
             text-align: center;
             font-size: 1.5rem;
-            /* マージンを調整 */
-            margin: 0 0 1rem 0; 
+            margin: 0 0 1rem 0;
             color: var(--heading-color);
-            /* 縮まないようにする */
-            flex-shrink: 0; 
+            flex-shrink: 0;
         }
 
         /* 文字数カウンター */
         .counter-display {
             display: flex;
             justify-content: space-around;
-            margin-bottom: 0.5rem;
+            margin-bottom: 1rem;
             background-color: var(--display-bg);
-            /* padding: 10px; */
-            border-radius: 4px;
+            border-radius: 8px;
             transition: background-color 0.3s;
-            /* 縮まないようにする */
-            flex-shrink: 0; 
+            flex-shrink: 0;
         }
 
         .count-item { text-align: center; padding: 10px; }
         .count-item span { display: block; font-size: 0.8rem; color: var(--sub-text-color); }
         .count-item strong { font-size: 1.5rem; color: var(--accent-color); }
 
+        /* 入力エリアとプレビューの分割レイアウト */
+        .editor-wrapper {
+            display: flex;
+            gap: 1rem;
+            flex-grow: 1;
+            min-height: 0;
+        }
+
         textarea {
+            flex: 1;
             width: 100%;
             padding: 15px;
             box-sizing: border-box;
             border: 2px solid var(--border-color);
             border-radius: 8px;
             font-size: 16px;
+            line-height: 1.6;
             outline: none;
             background-color: var(--container-bg);
             color: var(--text-color);
             transition: border-color 0.3s, background-color 0.3s, color 0.3s;
-            
-            /* ▼ ここが高さ合わせのポイント */
-            /* 余ったスペースを全部埋める */
-            flex-grow: 1;
-            /* 固定の高さを解除 */
-            height: auto; 
-            /* 自動で広がるので手動リサイズは無効化 */
-            resize: none; 
+            resize: none;
         }
 
         textarea:focus {
             border-color: var(--accent-color);
         }
 
+        /* 数式プレビューエリア */
+        .preview-pane {
+            flex: 1;
+            padding: 15px;
+            box-sizing: border-box;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            background-color: var(--preview-bg);
+            color: var(--text-color);
+            font-size: 16px;
+            line-height: 1.6;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+
+        .preview-pane.hidden {
+            display: none;
+        }
+
+        .preview-placeholder {
+            color: var(--sub-text-color);
+            font-size: 0.9rem;
+        }
+
         .footer {
             margin-top: 10px;
-            text-align: right;
-            /* 縮まないようにする */
-            flex-shrink: 0; 
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .footer-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .math-hint {
+            font-size: 0.8rem;
+            color: var(--sub-text-color);
+        }
+
+        .math-btn {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: background-color 0.3s;
+        }
+
+        .math-btn:hover {
+            background-color: var(--accent-hover);
         }
 
         .reset-btn {
@@ -156,19 +217,34 @@
             padding: 8px 16px;
             border-radius: 4px;
             cursor: pointer;
-            font-size: 0.9rem;
+            font-size: 0.85rem;
             transition: background-color 0.3s;
         }
 
         .reset-btn:hover {
             background-color: var(--button-hover);
         }
+
+        @media (max-width: 700px) {
+            .editor-wrapper {
+                flex-direction: column;
+            }
+            .top-controls {
+                position: static;
+                justify-content: flex-end;
+                margin-bottom: 10px;
+            }
+        }
     </style>
 </head>
 <body>
 
     <div class="container">
-        <button id="themeToggle" class="theme-toggle-btn">🌙 ダーク</button>
+        <div class="top-controls">
+            <button id="previewToggle" class="control-btn">👁️ プレビュー非表示</button>
+            <button id="themeToggle" class="control-btn">🌙 ダーク</button>
+        </div>
+
         <h1>文字数カウンター</h1>
 
         <div class="counter-display">
@@ -190,22 +266,181 @@
             </div>
         </div>
 
-        <textarea id="textInput" placeholder="ここにテキストを入力してください..."></textarea>
+        <div class="editor-wrapper">
+            <textarea id="textInput" placeholder="ここにテキストやWord・Unicode数式を貼り付けてください...&#10;&#10;例:&#10;$x² + y² = r²$&#10;$∀x ∈ ℝ, (a+b)/2 ≥ √(ab)$&#10;$$f(x) = ½x³ - 3x₁ + π$$"></textarea>
+            <div id="previewPane" class="preview-pane">
+                <span class="preview-placeholder">ここに数式が反映されます...</span>
+            </div>
+        </div>
         
         <div class="footer">
-            <button onclick="clearText()" class="reset-btn">リセット</button>
+            <span class="math-hint">WordのUnicode/LaTeX数式を貼り付けて選択 →「数式化」で反映</span>
+            <div class="footer-actions">
+                <button onclick="wrapWithMath('$')" class="math-btn" title="選択範囲をインライン数式にします">数式化 ($)</button>
+                <button onclick="wrapWithMath('$$')" class="math-btn" title="選択範囲を中央揃えのブロック数式にします">ブロック数式 ($$)</button>
+                <button onclick="clearText()" class="reset-btn">リセット</button>
+            </div>
         </div>
     </div>
 
     <script>
         const textInput = document.getElementById('textInput');
+        const previewPane = document.getElementById('previewPane');
+        const previewToggleBtn = document.getElementById('previewToggle');
         const totalCountDisplay = document.getElementById('totalCount');
         const noSpaceCountDisplay = document.getElementById('noSpaceCount');
         const lineCountDisplay = document.getElementById('lineCount');
-        const selectedCountDisplay = document.getElementById('selectedCount'); // 追加
+        const selectedCountDisplay = document.getElementById('selectedCount');
 
-        // 入力時のイベント
-        textInput.addEventListener('input', () => {
+        // WordのUnicodeMath・Unicode記号をLaTeX形式に変換する関数
+        function convertWordMathToLatex(mathStr) {
+            let s = mathStr;
+
+            // 1. Unicodeの上付き文字グループを ^{...} に変換
+            const superMap = {
+                '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4',
+                '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9',
+                '⁺': '+', '⁻': '-', '⁼': '=', '⁽': '(', '⁾': ')',
+                'ⁿ': 'n', 'ⁱ': 'i', 'ˣ': 'x', 'ʸ': 'y'
+            };
+            s = s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿⁱˣʸ]+/g, (match) => {
+                const converted = [...match].map(ch => superMap[ch] || ch).join('');
+                return `^{${converted}}`;
+            });
+
+            // 2. Unicodeの下付き文字グループを _{...} に変換
+            const subMap = {
+                '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4',
+                '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9',
+                '₊': '+', '₋': '-', '₌': '=', '₍': '(', '₎': ')',
+                'ₐ': 'a', 'ₑ': 'e', 'ₒ': 'o', 'ₓ': 'x', 'ₙ': 'n', 'ᵢ': 'i', 'ⱼ': 'j', 'ₖ': 'k'
+            };
+            s = s.replace(/[₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑₒₓₙᵢⱼₖ]+/g, (match) => {
+                const converted = [...match].map(ch => subMap[ch] || ch).join('');
+                return `_{${converted}}`;
+            });
+
+            // 3. Unicode分数文字を \frac に変換
+            const fracMap = {
+                '½': '\\frac{1}{2}', '⅓': '\\frac{1}{3}', '⅔': '\\frac{2}{3}',
+                '¼': '\\frac{1}{4}', '¾': '\\frac{3}{4}', '⅕': '\\frac{1}{5}',
+                '⅖': '\\frac{2}{5}', '⅗': '\\frac{3}{5}', '⅘': '\\frac{4}{5}',
+                '⅙': '\\frac{1}{6}', '⅚': '\\frac{5}{6}', '⅛': '\\frac{1}{8}',
+                '⅜': '\\frac{3}{8}', '⅝': '\\frac{5}{8}', '⅞': '\\frac{7}{8}'
+            };
+            for (const [uni, latex] of Object.entries(fracMap)) {
+                s = s.split(uni).join(latex);
+            }
+
+            // 4. 各種Unicode数学記号・ギリシャ文字・黒板太字をLaTeXコマンドへ変換
+            const symbolMap = {
+                // 演算子・関係記号
+                '±': '\\pm ', '∓': '\\mp ', '×': '\\times ', '÷': '\\div ',
+                '≠': '\\neq ', '≤': '\\le ', '≥': '\\ge ', '≈': '\\approx ',
+                '≡': '\\equiv ', '≅': '\\cong ', '∝': '\\propto ', '≪': '\\ll ', '≫': '\\gg ',
+                '∞': '\\infty ', '⋅': '\\cdot ', '·': '\\cdot ', '°': '^\\circ ', '′': "'", '″': "''",
+                // 矢印
+                '→': '\\to ', '←': '\\leftarrow ', '↔': '\\leftrightarrow ',
+                '⇒': '\\Rightarrow ', '⇐': '\\Leftarrow ', '⇔': '\\Leftrightarrow ', '↦': '\\mapsto ',
+                // 集合・論理
+                '∈': '\\in ', '∉': '\\notin ', '⊂': '\\subset ', '⊃': '\\supset ',
+                '⊆': '\\subseteq ', '⊇': '\\supseteq ', '∪': '\\cup ', '∩': '\\cap ', '∅': '\\emptyset ',
+                '∀': '\\forall ', '∃': '\\exists ', '¬': '\\neg ', '∧': '\\land ', '∨': '\\lor ',
+                // 幾何・解析・その他
+                '∠': '\\angle ', '⊥': '\\perp ', '∥': '\\parallel ', '△': '\\triangle ',
+                '∑': '\\sum ', '∫': '\\int ', '∬': '\\iint ', '∮': '\\oint ',
+                '∏': '\\prod ', '∂': '\\partial ', '∇': '\\nabla ', 'ℏ': '\\hbar ',
+                '⋯': '\\cdots ', '⋮': '\\vdots ', '⋱': '\\ddots ', '…': '\\dots ',
+                // 黒板太字 (数集合)
+                'ℝ': '\\mathbb{R} ', 'ℕ': '\\mathbb{N} ', 'ℤ': '\\mathbb{Z} ',
+                'ℚ': '\\mathbb{Q} ', 'ℂ': '\\mathbb{C} ',
+                // ギリシャ文字（小文字）
+                'α': '\\alpha ', 'β': '\\beta ', 'γ': '\\gamma ', 'δ': '\\delta ',
+                'ε': '\\varepsilon ', 'ζ': '\\zeta ', 'η': '\\eta ', 'θ': '\\theta ',
+                'ι': '\\iota ', 'κ': '\\kappa ', 'λ': '\\lambda ', 'μ': '\\mu ',
+                'ν': '\\nu ', 'ξ': '\\xi ', 'π': '\\pi ', 'ρ': '\\rho ',
+                'σ': '\\sigma ', 'τ': '\\tau ', 'υ': '\\upsilon ', 'φ': '\\phi ',
+                'χ': '\\chi ', 'ψ': '\\psi ', 'ω': '\\omega ',
+                // ギリシャ文字（大文字）
+                'Γ': '\\Gamma ', 'Δ': '\\Delta ', 'Θ': '\\Theta ', 'Λ': '\\Lambda ',
+                'Ξ': '\\Xi ', 'Π': '\\Pi ', 'Σ': '\\Sigma ', 'Φ': '\\Phi ',
+                'Ψ': '\\Psi ', 'Ω': '\\Omega '
+            };
+
+            for (const [uni, latex] of Object.entries(symbolMap)) {
+                s = s.split(uni).join(latex);
+            }
+
+            // 5. 平方根・立方根・4乗根: √(中身), ∛(中身), ∜(中身)
+            s = s.replace(/√\(([^)]+)\)/g, '\\sqrt{$1}');
+            s = s.replace(/√([a-zA-Z0-9])/g, '\\sqrt{$1}');
+            s = s.replace(/∛\(([^)]+)\)/g, '\\sqrt[3]{$1}');
+            s = s.replace(/∛([a-zA-Z0-9])/g, '\\sqrt[3]{$1}');
+            s = s.replace(/∜\(([^)]+)\)/g, '\\sqrt[4]{$1}');
+            s = s.replace(/∜([a-zA-Z0-9])/g, '\\sqrt[4]{$1}');
+
+            // 6. 線形分数: (分子)/(分母) や 分子/分母 を \frac{分子}{分母} に変換
+            s = s.replace(/\(([^()]+)\)\s*\/\s*\(([^()]+)\)/g, '\\frac{$1}{$2}');
+            s = s.replace(/\(([^()]+)\)\s*\/\s*([a-zA-Z0-9]+)/g, '\\frac{$1}{$2}');
+            s = s.replace(/([a-zA-Z0-9]+)\s*\/\s*\(([^()]+)\)/g, '\\frac{$1}{$2}');
+            s = s.replace(/([a-zA-Z0-9]+)\s*\/\s*([a-zA-Z0-9]+)/g, '\\frac{$1}{$2}');
+
+            return s;
+        }
+
+        // 数式プレビューを更新する関数
+        function updatePreview() {
+            const rawText = textInput.value;
+            if (!rawText) {
+                previewPane.innerHTML = '<span class="preview-placeholder">ここに数式が反映されます...</span>';
+                return;
+            }
+
+            // $$...$$ と $...$ の中身だけ Word/Unicode→LaTeX 変換を適用
+            const processedText = rawText.replace(/(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)/g, (match) => {
+                if (match.startsWith('$$')) {
+                    const inner = match.slice(2, -2);
+                    return '$$' + convertWordMathToLatex(inner) + '$$';
+                } else {
+                    const inner = match.slice(1, -1);
+                    return '$' + convertWordMathToLatex(inner) + '$';
+                }
+            });
+
+            previewPane.textContent = processedText;
+
+            if (typeof renderMathInElement === 'function') {
+                renderMathInElement(previewPane, {
+                    delimiters: [
+                        { left: '$$', right: '$$', display: true },
+                        { left: '$', right: '$', display: false },
+                        { left: '\\(', right: '\\)', display: false },
+                        { left: '\\[', right: '\\]', display: true }
+                    ],
+                    throwOnError: false
+                });
+            }
+        }
+
+        // 選択範囲を $ または $$ で囲む関数
+        function wrapWithMath(delimiter) {
+            const start = textInput.selectionStart;
+            const end = textInput.selectionEnd;
+            const text = textInput.value;
+            const selected = text.substring(start, end);
+
+            const before = text.substring(0, start);
+            const after = text.substring(end);
+
+            textInput.value = before + delimiter + selected + delimiter + after;
+
+            const newPos = start + delimiter.length + selected.length + delimiter.length;
+            textInput.focus();
+            textInput.setSelectionRange(newPos, newPos);
+            updateAll();
+        }
+
+        function updateAll() {
             const text = textInput.value;
             totalCountDisplay.innerText = text.length;
             const textWithoutSpaces = text.replace(/\s/g, '');
@@ -215,30 +450,31 @@
             } else {
                 lineCountDisplay.innerText = text.split(/\n/).length;
             }
-            updateSelectionCount(); // 入力時も選択範囲カウントを更新
-        });
+            updateSelectionCount();
+            updatePreview();
+        }
 
-        // ▼ 追加: 選択範囲の文字数を計算する関数
+        textInput.addEventListener('input', updateAll);
+
         function updateSelectionCount() {
-            // selectionEnd と selectionStart の差分が選択文字数
             const count = textInput.selectionEnd - textInput.selectionStart;
             selectedCountDisplay.innerText = count;
         }
 
-        // ▼ 追加: 選択操作を検知するイベントリスナー
-        // マウスを離した時、キーを離した時（矢印キーでの選択など）、選択イベント発生時
         textInput.addEventListener('mouseup', updateSelectionCount);
         textInput.addEventListener('keyup', updateSelectionCount);
         textInput.addEventListener('select', updateSelectionCount);
 
         function clearText() {
             textInput.value = '';
-            totalCountDisplay.innerText = '0';
-            noSpaceCountDisplay.innerText = '0';
-            lineCountDisplay.innerText = '0';
-            selectedCountDisplay.innerText = '0'; // 追加
+            updateAll();
             textInput.focus();
         }
+
+        previewToggleBtn.addEventListener('click', () => {
+            const isHidden = previewPane.classList.toggle('hidden');
+            previewToggleBtn.innerText = isHidden ? '👁️ プレビュー表示' : '👁️ プレビュー非表示';
+        });
 
         const themeToggleBtn = document.getElementById('themeToggle');
         const bodyElement = document.body;
